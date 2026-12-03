@@ -146,7 +146,10 @@ public sealed partial class TaskService : ITaskService, IDisposable
 
     private static string ValidateTitle(string title)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(title);
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            throw new ArgumentException("Enter a task title.", nameof(title));
+        }
 
         var trimmed = title.Trim();
         if (trimmed.Length > MaxTitleLength)

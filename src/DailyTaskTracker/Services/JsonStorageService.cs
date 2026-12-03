@@ -52,6 +52,11 @@ public sealed partial class JsonStorageService : IStorageService, IDisposable
             LogLoaded(validTasks.Count);
             return validTasks.AsReadOnly();
         }
+        catch (StorageException ex)
+        {
+            LogValidationFailed(ex.Message);
+            throw;
+        }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
             LogReadFailed(ex, ex.GetType().Name);
@@ -119,11 +124,14 @@ public sealed partial class JsonStorageService : IStorageService, IDisposable
     [LoggerMessage(Level = LogLevel.Debug, Message = "Could not delete temporary file '{Path}' ({ErrorType}).")]
     private partial void LogTempFileDeleteFailed(string path, string errorType);
 
+    [LoggerMessage(Level = LogLevel.Error, Message = "Task data failed validation: {Reason}")]
+    private partial void LogValidationFailed(string reason);
+
     private static List<TaskItem> Validate(List<TaskItem>? tasks)
     {
         if (tasks is null)
         {
-            throw new StorageException("Task data is invalid: the file does not contain a task list.");
+            throw new StorageException("The task file does not contain a valid task list. It may have been edited outside the app.");
         }
 
         var seen = new HashSet<Guid>();
@@ -132,12 +140,12 @@ public sealed partial class JsonStorageService : IStorageService, IDisposable
             var task = tasks[i];
             if (task is null || task.Id == Guid.Empty || string.IsNullOrWhiteSpace(task.Title))
             {
-                throw new StorageException($"Task data is invalid: entry {i} is missing an id or title.");
+                throw new StorageException($"Entry {i} in the task file is missing an id or title. The file may have been edited outside the app.");
             }
 
             if (!seen.Add(task.Id))
             {
-                throw new StorageException($"Task data is invalid: entry {i} has a duplicate id.");
+                throw new StorageException($"Entry {i} in the task file has a duplicate id. The file may have been edited outside the app.");
             }
         }
 
