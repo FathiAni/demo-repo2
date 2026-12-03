@@ -45,12 +45,12 @@ public sealed partial class JsonStorageService : IStorageService, IDisposable
             List<TaskItem>? tasks;
             await using (var stream = new FileStream(_filePath, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, useAsync: true))
             {
-                tasks = await JsonSerializer.DeserializeAsync<List<TaskItem>>(stream, cancellationToken: cancellationToken);
+                tasks = await JsonSerializer.DeserializeAsync<List<TaskItem>>(stream, SerializerOptions, cancellationToken);
             }
 
             var validTasks = Validate(tasks);
             LogLoaded(validTasks.Count);
-            return validTasks;
+            return validTasks.AsReadOnly();
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
@@ -72,7 +72,13 @@ public sealed partial class JsonStorageService : IStorageService, IDisposable
         var tempPath = _filePath + ".tmp";
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(_filePath))!);
+            var directory = Path.GetDirectoryName(Path.GetFullPath(_filePath));
+            if (string.IsNullOrEmpty(directory))
+            {
+                throw new StorageException($"Task data path '{_filePath}' has no containing directory.");
+            }
+
+            Directory.CreateDirectory(directory);
 
             await using (var stream = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None, 4096, useAsync: true))
             {
@@ -110,6 +116,9 @@ public sealed partial class JsonStorageService : IStorageService, IDisposable
     [LoggerMessage(Level = LogLevel.Error, Message = "Task data could not be written ({ErrorType}).")]
     private partial void LogWriteFailed(Exception ex, string errorType);
 
+    [LoggerMessage(Level = LogLevel.Debug, Message = "Could not delete temporary file '{Path}' ({ErrorType}).")]
+    private partial void LogTempFileDeleteFailed(string path, string errorType);
+
     private static List<TaskItem> Validate(List<TaskItem>? tasks)
     {
         if (tasks is null)
@@ -135,7 +144,7 @@ public sealed partial class JsonStorageService : IStorageService, IDisposable
         return tasks;
     }
 
-    private static void TryDelete(string path)
+    private void TryDelete(string path)
     {
         try
         {
@@ -144,6 +153,7 @@ public sealed partial class JsonStorageService : IStorageService, IDisposable
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             // Best-effort cleanup of the temp file; the original error, if any, is already being reported.
+            LogTempFileDeleteFailed(path, ex.GetType().Name);
         }
     }
 }

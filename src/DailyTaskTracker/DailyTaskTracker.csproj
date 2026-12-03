@@ -15,4 +15,10 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.2" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Lets MainViewModel expose an internal test seam for the fire-and-forget reload
+         triggered when SelectedDate changes (see WaitForDateChangeLoadAsync). -->
+    <InternalsVisibleTo Include="DailyTaskTracker.Tests" />
+  </ItemGroup>
+
 </Project>

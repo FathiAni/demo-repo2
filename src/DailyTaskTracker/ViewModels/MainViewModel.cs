@@ -8,7 +8,7 @@ namespace DailyTaskTracker.ViewModels;
 
 /// <summary>
 /// State and commands for the main window. Contains no business rules;
-/// those live in <see cref="ITaskService"/>. Command bodies are implemented in Step 5.
+/// those live in <see cref="ITaskService"/>.
 /// </summary>
 /// <remarks>
 /// <see cref="TaskItem"/> is an immutable record with no change notification. The view must bind
@@ -18,13 +18,16 @@ namespace DailyTaskTracker.ViewModels;
 public sealed partial class MainViewModel : ObservableObject
 {
     private readonly ITaskService _taskService;
+    private CancellationTokenSource? _loadCts;
+    private Task? _pendingDateChangeLoad;
 
-#pragma warning disable CA1822 // Command stubs become instance members using _taskService in Step 5.
     // DatePicker.SelectedDate is nullable because the user can clear it.
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(AddTaskCommand))]
     private DateTime? _selectedDate;
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(AddTaskCommand))]
     private string _newTaskTitle = string.Empty;
 
     [ObservableProperty]
@@ -38,29 +41,131 @@ public sealed partial class MainViewModel : ObservableObject
     /// <param name="timeProvider">Source of the current date, injectable for tests.</param>
     public MainViewModel(ITaskService taskService, TimeProvider timeProvider)
     {
+        ArgumentNullException.ThrowIfNull(taskService);
+        ArgumentNullException.ThrowIfNull(timeProvider);
         _taskService = taskService;
         _selectedDate = timeProvider.GetLocalNow().DateTime.Date;
     }
 
     /// <summary>Tasks for <see cref="SelectedDate"/>.</summary>
-    public ObservableCollection<TaskItem> Tasks { get; } = new();
+    public ObservableCollection<TaskItem> Tasks { get; } = [];
 
-    /// <summary>Loads tasks and summary for the selected date.</summary>
+    /// <summary>
+    /// Awaits the load, if any, started by the most recent <see cref="SelectedDate"/> change.
+    /// This is a test seam for the fire-and-forget reload below; production code does not need it.
+    /// </summary>
+    internal Task WaitForDateChangeLoadAsync() => _pendingDateChangeLoad ?? Task.CompletedTask;
+
+    // SelectedDate changes are not driven by a user command, so there is no command to await here.
+    // The started task is kept only so tests can await it deterministically.
+    partial void OnSelectedDateChanged(DateTime? oldValue, DateTime? newValue) =>
+        _pendingDateChangeLoad = LoadCommand.ExecuteAsync(null);
+
+    /// <summary>Loads tasks and the summary for <see cref="SelectedDate"/>. Cancels any load already in progress.</summary>
     [RelayCommand]
-    private Task LoadAsync() => NotImplementedAsync();
+    private async Task LoadAsync()
+    {
+        var cts = new CancellationTokenSource();
+        var previous = Interlocked.Exchange(ref _loadCts, cts);
+        previous?.Cancel();
+        previous?.Dispose();
 
-    /// <summary>Adds a task using <see cref="NewTaskTitle"/>.</summary>
+        if (SelectedDate is null)
+        {
+            ErrorMessage = null;
+            Tasks.Clear();
+            Summary = new TaskSummary(0, 0);
+            return;
+        }
+
+        var day = DateOnly.FromDateTime(SelectedDate.Value);
+        try
+        {
+            var tasks = await _taskService.GetTasksByDateAsync(day, cts.Token);
+            cts.Token.ThrowIfCancellationRequested();
+
+            ErrorMessage = null;
+            Tasks.Clear();
+            foreach (var task in tasks)
+            {
+                Tasks.Add(task);
+            }
+
+            // Computed from the tasks just loaded, not a second service call, so the count can't
+            // disagree with what is shown if the data changes between two calls.
+            Summary = new TaskSummary(tasks.Count, tasks.Count(task => task.IsCompleted));
+        }
+        catch (OperationCanceledException)
+        {
+            // Superseded by a newer load for a different date; nothing to show here.
+        }
+        catch (StorageException ex)
+        {
+            ErrorMessage = ex.Message;
+        }
+    }
+
+    /// <summary>Adds a task using <see cref="NewTaskTitle"/> for <see cref="SelectedDate"/>.</summary>
+    [RelayCommand(CanExecute = nameof(CanAddTask))]
+    private async Task AddTaskAsync()
+    {
+        if (SelectedDate is null)
+        {
+            return;
+        }
+
+        try
+        {
+            ErrorMessage = null;
+            await _taskService.AddTaskAsync(NewTaskTitle, DateOnly.FromDateTime(SelectedDate.Value));
+            NewTaskTitle = string.Empty;
+            await LoadAsync();
+        }
+        catch (ArgumentException ex)
+        {
+            ErrorMessage = ex.Message;
+        }
+        catch (StorageException ex)
+        {
+            ErrorMessage = ex.Message;
+        }
+    }
+
+    private bool CanAddTask() => SelectedDate is not null && !string.IsNullOrWhiteSpace(NewTaskTitle);
+
+    /// <summary>Deletes the given task and reloads.</summary>
     [RelayCommand]
-    private Task AddTaskAsync() => NotImplementedAsync();
+    private async Task DeleteTaskAsync(TaskItem task)
+    {
+        ArgumentNullException.ThrowIfNull(task);
+        try
+        {
+            ErrorMessage = null;
+            if (await _taskService.DeleteTaskAsync(task.Id))
+            {
+                await LoadAsync();
+            }
+        }
+        catch (StorageException ex)
+        {
+            ErrorMessage = ex.Message;
+        }
+    }
 
-    /// <summary>Deletes the given task.</summary>
+    /// <summary>Toggles the given task between completed and pending, then reloads.</summary>
     [RelayCommand]
-    private Task DeleteTaskAsync(TaskItem task) => NotImplementedAsync();
-
-    /// <summary>Toggles the given task between completed and pending.</summary>
-    [RelayCommand]
-    private Task ToggleCompletedAsync(TaskItem task) => NotImplementedAsync();
-
-    // Returns a faulted task so the failure flows through the command's async error path.
-    private static Task NotImplementedAsync() => Task.FromException(new NotImplementedException());
+    private async Task ToggleCompletedAsync(TaskItem task)
+    {
+        ArgumentNullException.ThrowIfNull(task);
+        try
+        {
+            ErrorMessage = null;
+            await _taskService.SetCompletedAsync(task.Id, !task.IsCompleted);
+            await LoadAsync();
+        }
+        catch (StorageException ex)
+        {
+            ErrorMessage = ex.Message;
+        }
+    }
 }
