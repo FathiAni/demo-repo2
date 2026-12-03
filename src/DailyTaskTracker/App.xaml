@@ -1,6 +1,7 @@
 <Application x:Class="DailyTaskTracker.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             StartupUri="Views/MainWindow.xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- No StartupUri: App.OnStartup resolves MainWindow through the DI container instead,
+         because MainWindow needs a MainViewModel injected into its constructor. -->
     <Application.Resources />
 </Application>

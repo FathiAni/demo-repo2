@@ -9,10 +9,12 @@
     <RootNamespace>DailyTaskTracker</RootNamespace>
   </PropertyGroup>
 
-  <!-- Add Microsoft.Extensions.DependencyInjection (Step 6) when first used. -->
+  <!-- DI container, MVVM toolkit and logging (used by the Step 3/4 services and wired up here). -->
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.2" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="8.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="8.0.1" />
   </ItemGroup>
 
   <ItemGroup>

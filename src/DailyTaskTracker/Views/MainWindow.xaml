@@ -1,7 +1,63 @@
 <Window x:Class="DailyTaskTracker.Views.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Daily Task Tracker" Height="450" Width="700">
-    <!-- Placeholder window; the real layout is added in Step 6. -->
-    <Grid />
+        xmlns:models="clr-namespace:DailyTaskTracker.Models"
+        Title="Daily Task Tracker" Height="500" Width="700">
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <DockPanel Grid.Row="0" Margin="0,0,0,8">
+            <TextBlock Text="Date:" VerticalAlignment="Center" Margin="0,0,8,0" />
+            <DatePicker SelectedDate="{Binding SelectedDate}" Width="150" HorizontalAlignment="Left" />
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+                <TextBlock Text="Total: " VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Summary.Total}" VerticalAlignment="Center" FontWeight="Bold" />
+                <TextBlock Text="   Completed: " VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Summary.Completed}" VerticalAlignment="Center" FontWeight="Bold" />
+                <TextBlock Text="   Pending: " VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Summary.Pending}" VerticalAlignment="Center" FontWeight="Bold" />
+            </StackPanel>
+        </DockPanel>
+
+        <DockPanel Grid.Row="1" Margin="0,0,0,8">
+            <Button DockPanel.Dock="Right" Content="Add Task" Command="{Binding AddTaskCommand}"
+                    Padding="12,2" Margin="8,0,0,0" />
+            <TextBox Text="{Binding NewTaskTitle, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center" />
+        </DockPanel>
+
+        <!-- Empty when ErrorMessage is null, so no visibility converter is needed. -->
+        <TextBlock Grid.Row="2" Text="{Binding ErrorMessage}" Foreground="Red" Margin="0,0,0,8" TextWrapping="Wrap" />
+
+        <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding Tasks}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type models:TaskItem}">
+                        <Grid Margin="0,2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <!-- IsChecked is one-way: TaskItem is immutable, so the user action flows
+                                 through ToggleCompletedCommand instead of a two-way binding. -->
+                            <CheckBox Grid.Column="0" VerticalAlignment="Center"
+                                      IsChecked="{Binding IsCompleted, Mode=OneWay}"
+                                      Command="{Binding DataContext.ToggleCompletedCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                      CommandParameter="{Binding}" />
+                            <TextBlock Grid.Column="1" VerticalAlignment="Center" Margin="8,0" Text="{Binding Title}" />
+                            <Button Grid.Column="2" Content="Delete"
+                                    Command="{Binding DataContext.DeleteTaskCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                    CommandParameter="{Binding}" />
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </Grid>
 </Window>
