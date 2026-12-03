@@ -16,9 +16,20 @@ Users can:
 
 - Select a date
 - Add tasks
+- Delete tasks
 - View tasks for a selected date
-- Mark tasks complete
-- Mark tasks incomplete
+- Mark tasks completed
+- Mark tasks pending (not completed)
+- See total, completed and pending counts for the selected date
+
+# Architecture
+
+- MVVM with dependency injection (Microsoft.Extensions.DependencyInjection, CommunityToolkit.Mvvm).
+- Layers: Views/ViewModels (WPF) -> `ITaskService`/`TaskService` (business rules) -> `IStorageService`/`JsonStorageService` (data) -> `tasks.json` under `%LocalAppData%\DailyTaskTracker`.
+- Code lives in `src/DailyTaskTracker`; tests in `tests/DailyTaskTracker.Tests` (xUnit, hand-written fakes, no mocking library).
+- `TaskItem` is an immutable record. Replace items instead of mutating them; bind completion checkboxes one-way and use commands.
+- ViewModels contain no business rules. Surface failures through `ErrorMessage`; never swallow exceptions.
+- Never put task titles in logs, exceptions or telemetry.
 
 # Coding Standards
 

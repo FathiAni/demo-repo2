@@ -1,24 +1,17 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <!-- Nullable, ImplicitUsings and TreatWarningsAsErrors come from Directory.Build.props. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <RootNamespace>DailyTaskTracker</RootNamespace>
   </PropertyGroup>
 
+  <!-- Add Microsoft.Extensions.DependencyInjection (Step 6) and Logging.Abstractions (Step 3) when first used. -->
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.2" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <InternalsVisibleTo Include="DailyTaskTracker.Tests" />
   </ItemGroup>
 
 </Project>

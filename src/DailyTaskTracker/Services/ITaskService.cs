@@ -6,16 +6,16 @@ namespace DailyTaskTracker.Services;
 public interface ITaskService
 {
     /// <summary>Gets the tasks scheduled for a date.</summary>
-    /// <param name="date">The calendar date.</param>
+    /// <param name="day">The calendar date.</param>
     /// <param name="cancellationToken">Token to cancel the operation.</param>
-    Task<IReadOnlyList<TaskItem>> GetTasksByDateAsync(DateOnly date, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<TaskItem>> GetTasksByDateAsync(DateOnly day, CancellationToken cancellationToken = default);
 
     /// <summary>Adds a pending task.</summary>
     /// <param name="title">Task title; must not be empty or whitespace.</param>
-    /// <param name="date">The calendar date for the task.</param>
+    /// <param name="day">The calendar date for the task.</param>
     /// <param name="cancellationToken">Token to cancel the operation.</param>
     /// <exception cref="ArgumentException">The title is empty or whitespace.</exception>
-    Task<TaskItem> AddTaskAsync(string title, DateOnly date, CancellationToken cancellationToken = default);
+    Task<TaskItem> AddTaskAsync(string title, DateOnly day, CancellationToken cancellationToken = default);
 
     /// <summary>Deletes a task.</summary>
     /// <param name="id">The task identifier.</param>
@@ -31,7 +31,7 @@ public interface ITaskService
     Task<bool> SetCompletedAsync(Guid id, bool isCompleted, CancellationToken cancellationToken = default);
 
     /// <summary>Gets total, completed and pending counts for a date.</summary>
-    /// <param name="date">The calendar date.</param>
+    /// <param name="day">The calendar date.</param>
     /// <param name="cancellationToken">Token to cancel the operation.</param>
-    Task<TaskSummary> GetSummaryAsync(DateOnly date, CancellationToken cancellationToken = default);
+    Task<TaskSummary> GetSummaryAsync(DateOnly day, CancellationToken cancellationToken = default);
 }
