@@ -157,15 +157,25 @@ public sealed partial class MainViewModel : ObservableObject
     private async Task ToggleCompletedAsync(TaskItem task)
     {
         ArgumentNullException.ThrowIfNull(task);
+        ErrorMessage = null;
+        string? toggleError = null;
         try
         {
-            ErrorMessage = null;
             await _taskService.SetCompletedAsync(task.Id, !task.IsCompleted);
-            await LoadAsync();
         }
         catch (StorageException ex)
         {
-            ErrorMessage = ex.Message;
+            toggleError = ex.Message;
+        }
+
+        // Always reload so the checkbox reflects the true, persisted state even when the save
+        // failed - WPF still flips the checkbox's own visual state on click regardless of the
+        // command's outcome. LoadAsync clears ErrorMessage on a successful read, so restore the
+        // toggle's own message afterward if it failed, since that's what the user needs to see.
+        await LoadAsync();
+        if (toggleError is not null)
+        {
+            ErrorMessage = toggleError;
         }
     }
 }

@@ -23,6 +23,9 @@ internal sealed class StubTaskService : ITaskService
     /// <summary>When set, the next call to <see cref="GetTasksByDateAsync"/> awaits this before returning.</summary>
     public TaskCompletionSource? NextGetTasksGate { get; set; }
 
+    /// <summary>When set, the next call to <see cref="AddTaskAsync"/> awaits this before returning.</summary>
+    public TaskCompletionSource? NextAddTaskGate { get; set; }
+
     public List<DateOnly> GetTasksCalls { get; } = [];
 
     public void SeedTasks(DateOnly day, params TaskItem[] tasks) => _tasksByDate[day] = [.. tasks];
@@ -46,8 +49,15 @@ internal sealed class StubTaskService : ITaskService
         return _tasksByDate.TryGetValue(day, out var tasks) ? tasks : [];
     }
 
-    public Task<TaskItem> AddTaskAsync(string title, DateOnly day, CancellationToken cancellationToken = default)
+    public async Task<TaskItem> AddTaskAsync(string title, DateOnly day, CancellationToken cancellationToken = default)
     {
+        var gate = NextAddTaskGate;
+        NextAddTaskGate = null;
+        if (gate is not null)
+        {
+            await gate.Task.WaitAsync(cancellationToken);
+        }
+
         if (AddTaskFailure is not null)
         {
             throw AddTaskFailure;
@@ -61,7 +71,7 @@ internal sealed class StubTaskService : ITaskService
         }
 
         list.Add(task);
-        return Task.FromResult(task);
+        return task;
     }
 
     public Task<bool> DeleteTaskAsync(Guid id, CancellationToken cancellationToken = default)

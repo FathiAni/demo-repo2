@@ -20,6 +20,28 @@ public sealed class MainViewModelTests
     }
 
     [Fact]
+    public async Task AddTaskCommand_CalledWhileAlreadyRunning_IsBlockedByFramework()
+    {
+        // CommunityToolkit's generated AsyncRelayCommand disables re-entrancy by default when a
+        // custom CanExecute is specified, so a rapid double-click cannot add a duplicate task.
+        // Verified empirically (not assumed) before relying on it: CanExecute(null) returns false
+        // while IsRunning is true.
+        _sut.NewTaskTitle = "Write report";
+        var gate = new TaskCompletionSource();
+        _taskService.NextAddTaskGate = gate;
+
+        var firstAdd = _sut.AddTaskCommand.ExecuteAsync(null);
+
+        Assert.True(_sut.AddTaskCommand.IsRunning);
+        Assert.False(_sut.AddTaskCommand.CanExecute(null));
+
+        gate.TrySetResult();
+        await firstAdd;
+
+        Assert.Single(_sut.Tasks);
+    }
+
+    [Fact]
     public void Constructor_SetsSelectedDateFromTimeProvider()
     {
         Assert.Equal(Today.ToDateTime(TimeOnly.MinValue), _sut.SelectedDate);
@@ -216,6 +238,25 @@ public sealed class MainViewModelTests
 
         await _sut.ToggleCompletedCommand.ExecuteAsync(task);
 
+        Assert.Equal("disk full", _sut.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task ToggleCompletedCommand_ServiceThrowsStorageException_StillReloadsSoUiStaysInSync()
+    {
+        // The checkbox is bound one-way, but WPF's ToggleButton still flips its own visual state
+        // on click via SetCurrentValue, independent of the binding. If a failed toggle does not
+        // reload, the checkbox can show the wrong (unsaved) state until something else reloads.
+        var task = new TaskItem(Guid.NewGuid(), "A", Today, false);
+        _taskService.SeedTasks(Today, task);
+        await _sut.LoadCommand.ExecuteAsync(null);
+        var loadCallsBefore = _taskService.GetTasksCalls.Count;
+
+        _taskService.SetCompletedFailure = new StorageException("disk full");
+        await _sut.ToggleCompletedCommand.ExecuteAsync(task);
+
+        Assert.True(_taskService.GetTasksCalls.Count > loadCallsBefore);
+        Assert.False(_sut.Tasks[0].IsCompleted);
         Assert.Equal("disk full", _sut.ErrorMessage);
     }
 
