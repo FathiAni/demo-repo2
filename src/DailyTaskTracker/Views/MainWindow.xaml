@@ -46,7 +46,7 @@
 
                             <!-- IsChecked is one-way: TaskItem is immutable, so the user action flows
                                  through ToggleCompletedCommand instead of a two-way binding. -->
-                            <CheckBox Grid.Column="0" VerticalAlignment="Center"
+                            <CheckBox Grid.Column="0" VerticalAlignment="Center" AutomationProperties.Name="{Binding Title}"
                                       IsChecked="{Binding IsCompleted, Mode=OneWay}"
                                       Command="{Binding DataContext.ToggleCompletedCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                       CommandParameter="{Binding}" />
