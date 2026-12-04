@@ -81,8 +81,9 @@ public sealed partial class MainViewModel : ObservableObject
         var day = DateOnly.FromDateTime(SelectedDate.Value);
         try
         {
-            var tasks = await _taskService.GetTasksByDateAsync(day, cts.Token);
-            cts.Token.ThrowIfCancellationRequested();
+            var cancellationToken = cts.Token;
+            var tasks = await _taskService.GetTasksByDateAsync(day, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
 
             ErrorMessage = null;
             Tasks.Clear();
