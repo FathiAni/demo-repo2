@@ -118,8 +118,12 @@ public sealed partial class MainViewModel : ObservableObject
         try
         {
             ErrorMessage = null;
-            await _taskService.AddTaskAsync(NewTaskTitle, DateOnly.FromDateTime(SelectedDate.Value));
-            NewTaskTitle = string.Empty;
+            var submittedTitle = NewTaskTitle;
+            await _taskService.AddTaskAsync(submittedTitle, DateOnly.FromDateTime(SelectedDate.Value));
+            if (NewTaskTitle == submittedTitle)
+            {
+                NewTaskTitle = string.Empty;
+            }
             await LoadAsync();
         }
         catch (ArgumentException ex)
