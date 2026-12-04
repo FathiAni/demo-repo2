@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Nullable, ImplicitUsings and TreatWarningsAsErrors come from Directory.Build.props. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <RootNamespace>DailyTaskTracker</RootNamespace>
+  </PropertyGroup>
+
+  <!-- DI container, MVVM toolkit and logging (used by the Step 3/4 services and wired up here). -->
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="8.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="8.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Lets MainViewModel expose an internal test seam for the fire-and-forget reload
+         triggered when SelectedDate changes (see WaitForDateChangeLoadAsync). -->
+    <InternalsVisibleTo Include="DailyTaskTracker.Tests" />
+  </ItemGroup>
+
+</Project>
