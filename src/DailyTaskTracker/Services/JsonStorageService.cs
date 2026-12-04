@@ -161,7 +161,11 @@ public sealed partial class JsonStorageService : IStorageService, IDisposable
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             // Best-effort cleanup of the temp file; the original error, if any, is already being reported.
-            LogTempFileDeleteFailed(path, ex.GetType().Name);
+            if (_logger.IsEnabled(LogLevel.Debug))
+            {
+                var errorType = ex.GetType().Name;
+                LogTempFileDeleteFailed(path, errorType);
+            }
         }
     }
 }
