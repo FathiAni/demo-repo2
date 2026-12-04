@@ -27,7 +27,7 @@
         <DockPanel Grid.Row="1" Margin="0,0,0,8">
             <Button DockPanel.Dock="Right" Content="Add Task" Command="{Binding AddTaskCommand}"
                     Padding="12,2" Margin="8,0,0,0" />
-            <TextBox Text="{Binding NewTaskTitle, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center" />
+            <TextBox Text="{Binding NewTaskTitle, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center" AutomationProperties.Name="Task title" />
         </DockPanel>
 
         <!-- Empty when ErrorMessage is null, so no visibility converter is needed. -->
